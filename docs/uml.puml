@@ -1,0 +1,210 @@
+@startuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package controllers {
+  class FileController {
+    +serveFile(req, callback, fileName)
+    +saveTimeStamp(req, callback)
+  }
+  class Movie {
+    +getAll(req, cb)
+    +getOne(req, cb)
+    +lastWatched(req, cb)
+    +lastWatchedOne(req, cb)
+    +saveMovie(req, cb)
+    +deleteMovie(req, cb)
+  }
+  class Serie {
+    +getAll(req, cb)
+    +getOne(req, cb)
+    +lastWatched(req, cb)
+    +lastWatchedOne(req, cb)
+    +saveSerie(req, cb)
+    +deleteSerie(req, cb)
+  }
+  class User {
+    +getAll(req, cb)
+    +deleteOne(req, cb)
+    +login(req, cb)
+    +check(req, cb)
+    +logout(req, cb)
+    +reg(req, cb)
+  }
+  class Season {
+    +getAll(req, cb) const
+    +getOne(req, cb) const
+    +lastWatched(req, cb) const
+    +saveSeason(req, cb) const
+    +deleteSeason(req, cb) const
+  }
+  class Episode {
+    +getOne(req, cb)
+    +getAll(req, cb)
+    +nextEpisode(req, cb)
+    +lastWatched(req, cb)
+    +saveEpisode(req, cb)
+    +deleteEpisode(req, cb)
+  }
+  class Search {
+    +search(req, cb)
+    +searchAll(req, cb)
+  }
+}
+
+package models {
+  class "Querry<T>" <<template>> {
+    +static db: drogon::orm::DbClientPtr
+    +getDb() : drogon::orm::DbClientPtr
+    +select(querry, ...)
+    +toJson() : Json::Value
+    +toJsonArr(arr)
+    +fromJson(j)
+  }
+
+  class User {
+    -static key: std::string
+    -static t: bool
+    -name: std::string
+    -password: std::string
+    +del()
+    +insert()
+    +toJson(): Json::Value
+    +fromJson(j): User
+    +operator==(a) : bool
+    +getJWT() : std::string
+    +secret() : const std::string&
+    +setSecret(secret: std::string)
+  }
+
+  class Movie {
+    -name: std::string
+    -year: int
+    -category: std::string
+    -posterName: std::string
+    -fileName: std::string
+    -lastWatched: std::string
+    -timeStamp: std::string
+    +del()
+    +insert()
+    +setLastWatched(timeStamp, lastWatched)
+    +getFileName() : const std::string&
+    +getPosterName() : const std::string&
+    +setFileName(fn: const std::string&)
+    +setPosterName(pn: const std::string&)
+    +toJson(): Json::Value
+    +fromJson(j): Movie
+  }
+
+  class Serie {
+    -name: std::string
+    -year: int
+    -category: std::string
+    -posterName: std::string
+    -seasons: std::vector<Season>
+    -episodeNumber: int
+    -seasonNumber: int
+    -lastWatched: std::string
+    -timeStamp: std::string
+    +del() const
+    +insert() const
+    +toJson(): Json::Value
+    +fromJson(j): Serie
+    +getSeasons(): std::vector<Season>&
+    +selectSeasons(querry, ...)
+    +setLastWatched(episodeNumber, seasonNumber, timeStamp, lastWatched)
+    +getName() const : std::string
+    +getYear() const : int
+    +getPosterName() const : const std::string&
+    +setPosterName(pn: const std::string&)
+  }
+
+  class Season {
+    -seasonNumber: int
+    -name: std::string
+    -episodes: std::vector<Episode>
+    +del(serieName, year) const
+    +insert(serieName, year) const
+    +toJson(): Json::Value
+    +fromJson(j): Season
+    +selectEpisodes(querry, ...)
+  }
+
+  class Episode {
+    -episodeNumber: int
+    -name: std::string
+    -fileName: std::string
+    -timeStamp: std::string
+    -lastWatched: std::string
+    +del() const
+    +insert(serieName, year, seasonNumber) const
+    +setTimeStamp(timeStamp, lastWatched)
+    +getFileName() : const std::string&
+    +setFileName(fn: const std::string&)
+    +toJson(): Json::Value
+    +fromJson(j): Episode
+  }
+
+  class SearchResult {
+    -name: std::string
+    -year: int
+    -category: std::string
+    -type: std::string
+    -seasonNumber: int
+    -seasonName: std::string
+    -episodeNumber: int
+    -episodeName: std::string
+    +toJson(): Json::Value
+    +fromJson(j): SearchResult
+  }
+}
+
+package utilities {
+  class FileUtility {
+    {static} -t: bool
+    {static} -path: std::string
+    {static} -pathTmp: std::string
+    {static} -videoExtensions: std::vector<std::string>
+    {static} +setPath(path: const std::string&)
+    {static} +saveFile(file: drogon::HttpFile) : std::string
+    {static} +getPath(fileName: const std::string&) : std::string
+    {static} +deleteFile(fileName: const std::string&)
+  }
+}
+
+package filters {
+  class AuthFilter {
+    +doFilter(req, fcb, fccb)
+  }
+}
+
+' Inheritance: show base on the left without specializations
+"models.Querry<T>" <|-- "models.User"
+"models.Querry<T>" <|-- "models.Movie"
+"models.Querry<T>" <|-- "models.Serie"
+"models.Querry<T>" <|-- "models.Season"
+"models.Querry<T>" <|-- "models.Episode"
+"models.Querry<T>" <|-- "models.SearchResult"
+
+' Aggregations
+"models.Serie" o-- "*" "models.Season"
+"models.Season" o-- "*" "models.Episode"
+
+' Dependencies
+"controllers.FileController" ..> "utilities.FileUtility" : uses
+"controllers.Movie" ..> "models.Movie" : uses
+"controllers.Serie" ..> "models.Serie" : uses
+"controllers.User" ..> "models.User" : uses
+"controllers.Season" ..> "models.Season" : uses
+"controllers.Episode" ..> "models.Season" : uses
+"controllers.Search" ..> "models.SearchResult" : uses
+"filters.AuthFilter" ..> "controllers.FileController" : filters
+"filters.AuthFilter" ..> "controllers.Movie" : filters
+"filters.AuthFilter" ..> "controllers.Serie" : filters
+"filters.AuthFilter" ..> "controllers.User" : filters
+"filters.AuthFilter" ..> "controllers.Season" : filters
+"filters.AuthFilter" ..> "controllers.Episode" : filters
+"filters.AuthFilter" ..> "controllers.Search" : filters
+
+@enduml

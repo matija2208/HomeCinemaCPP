@@ -1,0 +1,44 @@
+{
+  "listeners": [
+    {
+      "address": "0.0.0.0",
+      "port": 443,
+      "https": true,
+      "cert": "./resources/certs/fullchain_clean.pem",
+      "key": "./resources/certs/key_clean.pem",
+      "http2": true
+    }
+  ],
+
+  "document_root": "./resources/public",
+  "enable_static": true,
+  "file_types": [
+    "html","htm","css","js",
+    "png","jpg","jpeg","gif","svg","ico"
+  ],
+  "log": {
+    "level": "DEBUG",       
+    "file": "./logs/server.log"
+  },
+
+  "db_clients": {
+    "default": {
+      "rdbms": "postgresql",
+      "host": "127.0.0.1",
+      "port": 5432,
+      "dbname": "homecinema",
+      "user": "website",
+      "password": "01061944"
+    }
+  },
+  "custom_config": {
+    "jwt_secret": "Ovo je veoma interesantan datum 11.07.2025."
+  },
+
+  "app": {
+    "thread_num": 0,
+    "client_max_body_size": "10G",
+    "client_max_memory_body_size": "4G",
+    "upload_path": "E:\\HomeCinema\\Files\\tmp"
+  }
+}

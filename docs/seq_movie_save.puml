@@ -1,0 +1,38 @@
+@startuml
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1
+skinparam boxPadding 8
+
+actor Browser
+participant "Drogon Router" as Router
+participant "AuthFilter" as Filter
+participant "controllers::Movie" as MC
+participant "drogon::MultiPartParser" as MPP
+participant "utilities::FileUtility" as FU
+participant "models::Movie" as Movie
+database "PostgreSQL" as DB
+
+Browser -> Router: POST /api/movies/ (multipart/form-data)
+Router -> Filter: doFilter(req)
+Filter --> Router: fccb() pass
+Router -> MC: saveMovie(req, callback)
+
+MC -> MPP: parse(req)
+MPP --> MC: fields + files
+
+loop for each uploaded file
+  MC -> FU: saveFile(HttpFile)
+  FU --> MC: stored fileName
+end
+
+MC -> Movie: fromJson(fields)
+Movie <- MC: setPosterName(storedPoster?)
+Movie <- MC: setFileName(storedFile?)
+
+Movie -> DB: INSERT INTO files(...) for poster/file (if provided)
+DB --> Movie: OK
+Movie -> DB: SELECT public.insertmovie($1,$2,$3,$4,...)\nwith std::optional for NULLs
+DB --> Movie: OK
+
+MC --> Browser: 200 OK (JSON)
+@enduml

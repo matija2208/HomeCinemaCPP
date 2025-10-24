@@ -1,0 +1,9 @@
+build
+.vs
+.idea
+cmake-build-debug
+cmake-build-release-visual-studio
+out
+utilities/exe
+*.log
+.vscode

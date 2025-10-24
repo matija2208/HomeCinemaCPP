@@ -1,0 +1,48 @@
+@startuml
+skinparam sequenceMessageAlign center
+skinparam sequenceArrowThickness 1
+skinparam boxPadding 8
+
+actor Browser
+participant "Drogon Router" as Router
+participant "AuthFilter" as Filter
+participant "controllers::FileController" as FC
+participant "utilities::FileUtility" as FU
+participant "drogon::HttpResponse (File)" as FR
+
+Browser -> Router: GET /api/files/{filePath}
+Router -> Filter: doFilter(req)
+alt Whitelisted path (/api/files) or GET/HEAD
+  Filter --> Router: fccb() pass
+else Blocked
+  Filter --> Browser: 302/401/403
+  return
+end
+Router -> FC: serveFile(req, callback, fileName)
+FC -> FU: getPath(fileName)
+FU --> FC: fullPath
+
+FC -> FC: validate extension and MIME (jpg/png/webp/svg/mp4)
+alt Range header present
+  FC -> FC: parse Range => begin,size
+  note right of FC
+    Sets headers:
+    - Accept-Ranges: bytes
+    - Content-Range: bytes begin-end/size
+  end note
+else No Range
+  FC -> FC: default begin=0, size=fileSize
+end
+
+FC -> FR: HttpResponse::newFileResponse(fullPath, begin, size, false)
+FC -> FR: add headers
+note right of FR
+  - Content-Type (derived)
+  - Accept-Ranges: bytes
+  - Content-Range (if Range)
+  - Keep-Alive: timeout=60
+  - Content-Disposition: attachment; filename="{fileName}"
+  (Content-Length managed by Drogon)
+end note
+FR --> Browser: 200 OK or 206 Partial Content [file bytes]
+@enduml
